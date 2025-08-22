@@ -1,0 +1,523 @@
+import React, { useMemo, useState } from "react";
+import { motion } from "framer-motion";
+import {
+  Search,
+  PenSquare,
+  Calendar,
+  Clock,
+  BookOpen,
+  Tag as TagIcon,
+  Sparkles,
+  Github,
+  Twitter,
+  Linkedin,
+} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+
+// -----------------------------
+// "InBrief" — Cartoon-themed Law Blog (Single-file demo)
+// -----------------------------
+// • Tech: React + Tailwind + shadcn/ui + framer-motion + lucide-react
+// • What you get: A playful, comic-inspired blog landing page with search, tag filters,
+//   featured posts, and stylized "comic panels".
+// • How to use: This file is self-contained. Tailwind & shadcn/ui should be available
+//   per the Chat UI. Exported as default component for preview.
+
+// Demo content — replace with your real posts or connect to a CMS.
+const POSTS = [
+  {
+    id: 1,
+    title: "Plain Packaging vs. Trademarks: Who Blinks First?",
+    slug: "plain-packaging-trademarks",
+    excerpt:
+      "A crisp explainer of how public health measures square off with trademark rights—and where Indian courts may draw the line.",
+    tags: ["IPR", "Trademarks", "Public Health"],
+    category: "IP Law",
+    date: "2025-08-15",
+    readMins: 6,
+    author: { name: "InBrief Desk", avatar: "" },
+    featured: true,
+  },
+  {
+    id: 2,
+    title: "Section 69A & Free Speech: Blocking Orders Under the Scanner",
+    slug: "section-69a-free-speech",
+    excerpt:
+      "Key tests for constitutional scrutiny, transparency gaps, and what recent rulings imply for platforms and users.",
+    tags: ["Constitution", "Free Speech", "Tech Law"],
+    category: "Constitutional Law",
+    date: "2025-08-10",
+    readMins: 7,
+    author: { name: "InBrief Desk", avatar: "" },
+  },
+  {
+    id: 3,
+    title: "Can AI Give Legal Advice in India? The Regulatory Knot",
+    slug: "ai-legal-advice-india",
+    excerpt:
+      "Between Bar Council rules and consumer protection—mapping the safe (and unsafe) zones for AI law tools.",
+    tags: ["AI", "Legal Profession", "Consumer"],
+    category: "Technology & Law",
+    date: "2025-08-02",
+    readMins: 8,
+    author: { name: "InBrief Desk", avatar: "" },
+  },
+  {
+    id: 4,
+    title: "Anti-Dumping 101: Morocco v. Tunisia (School Exercise Books)",
+    slug: "morocco-v-tunisia-anti-dumping",
+    excerpt:
+      "A procedural tour of how trade remedies play out at the WTO—with a detour into injury analyses.",
+    tags: ["WTO", "Trade", "Antidumping"],
+    category: "International Trade Law",
+    date: "2025-07-29",
+    readMins: 5,
+    author: { name: "InBrief Desk", avatar: "" },
+  },
+  {
+    id: 5,
+    title: "Neural IP: Why Patents Struggle with Brain–Machine Interfaces",
+    slug: "neural-ip-bci",
+    excerpt:
+      "Concept claims, prior art from sci‑fi, and the slippery slope of enablement in neurotech.",
+    tags: ["IPR", "Patents", "BCI"],
+    category: "IP Law",
+    date: "2025-07-20",
+    readMins: 9,
+    author: { name: "InBrief Desk", avatar: "" },
+  },
+  {
+    id: 6,
+    title: "Endorser Liability Under Consumer Law: The Fine Print",
+    slug: "endorser-liability-consumer-law",
+    excerpt:
+      "From due diligence duties to safe harbours—what celebs and agencies should actually check.",
+    tags: ["Consumer", "Advertising", "Compliance"],
+    category: "Consumer Protection",
+    date: "2025-07-12",
+    readMins: 5,
+    author: { name: "InBrief Desk", avatar: "" },
+  },
+  {
+    id: 7,
+    title: "Cartels in the Algorithmic Age: Evidence Without Emails",
+    slug: "algorithmic-cartels-evidence",
+    excerpt:
+      "Pricing bots, hub‑and‑spoke theories, and what CCI looks for when the WhatsApp trail runs cold.",
+    tags: ["Competition", "Algorithms", "Antitrust"],
+    category: "Competition Law",
+    date: "2025-06-30",
+    readMins: 7,
+    author: { name: "InBrief Desk", avatar: "" },
+  },
+  {
+    id: 8,
+    title: "Temple Acoustics & Copyright: Who Owns the Echo?",
+    slug: "temple-acoustics-copyright",
+    excerpt:
+      "Sacred spaces, soundscapes, and the fragile boundaries of fixation and originality.",
+    tags: ["IPR", "Copyright", "Culture"],
+    category: "IP Law",
+    date: "2025-06-15",
+    readMins: 6,
+    author: { name: "InBrief Desk", avatar: "" },
+  },
+];
+
+const ALL_TAGS = Array.from(new Set(POSTS.flatMap((p) => p.tags))).sort();
+
+function ComicFrame({ children, hover = true, className = "" }) {
+  return (
+    <motion.div
+      whileHover={hover ? { translateX: -4, translateY: -4 } : undefined}
+      transition={{ type: "spring", stiffness: 300, damping: 20 }}
+      className={`relative rounded-2xl border-4 border-black bg-white shadow-[8px_8px_0_0_#000] ${className}`}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+function BrandWordmark() {
+  return (
+    <div className="select-none leading-none">
+      <span className="text-3xl md:text-4xl font-extrabold tracking-tight inline-block px-3 py-1 rounded-xl bg-yellow-300 border-4 border-black [text-shadow:3px_3px_0_#000] text-white">
+        InBrief
+      </span>
+      <span className="ml-3 align-middle text-sm md:text-base font-semibold text-black/70">
+        sharp takes · soft edges
+      </span>
+    </div>
+  );
+}
+
+function SpeechBubble({ children }) {
+  return (
+    <div className="relative inline-block max-w-2xl">
+      <div className="rounded-2xl border-4 border-black bg-white p-4 md:p-6 text-lg md:text-xl font-semibold">
+        {children}
+      </div>
+      <svg
+        className="absolute -bottom-5 left-10 h-10 w-10"
+        viewBox="0 0 100 100"
+        fill="black"
+        aria-hidden
+      >
+        <path d="M10 90 L40 60 L60 70 Z" />
+      </svg>
+      <svg
+        className="absolute -bottom-4 left-10 h-10 w-10"
+        viewBox="0 0 100 100"
+        fill="white"
+        aria-hidden
+      >
+        <path d="M12 88 L38 62 L58 70 Z" />
+      </svg>
+    </div>
+  );
+}
+
+function HalftoneBG() {
+  // SVG halftone pattern backdrop for the hero
+  return (
+    <svg className="absolute inset-0 -z-10 h-full w-full" aria-hidden>
+      <defs>
+        <pattern id="dots" x="0" y="0" width="16" height="16" patternUnits="userSpaceOnUse">
+          <circle cx="2" cy="2" r="2" fill="#00000010" />
+        </pattern>
+        <radialGradient id="burst" cx="50%" cy="40%" r="60%">
+          <stop offset="0%" stopColor="#fde68a" />
+          <stop offset="55%" stopColor="#fca5a5" />
+          <stop offset="100%" stopColor="#93c5fd" />
+        </radialGradient>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#burst)" />
+      <rect width="100%" height="100%" fill="url(#dots)" />
+    </svg>
+  );
+}
+
+function TopBar() {
+  return (
+    <div className="sticky top-0 z-30 border-b-4 border-black bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/70">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+        <BrandWordmark />
+        <div className="hidden items-center gap-2 md:flex">
+          <Button className="border-4 border-black shadow-[4px_4px_0_#000]" size="sm">
+            <PenSquare className="mr-2 h-4 w-4" /> Submit
+          </Button>
+          <Button variant="outline" className="border-4 border-black shadow-[4px_4px_0_#000]" size="sm">
+            <BookOpen className="mr-2 h-4 w-4" /> About
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Controls({ query, setQuery, activeTag, setActiveTag }) {
+  return (
+    <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <div className="flex w-full max-w-xl items-center gap-2">
+        <Input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search articles, topics, authors..."
+          className="h-12 rounded-xl border-4 border-black shadow-[6px_6px_0_#000]"
+        />
+        <div className="hidden shrink-0 rounded-xl border-4 border-black bg-white px-3 py-2 text-sm font-bold md:flex items-center gap-2 shadow-[6px_6px_0_#000]">
+          <Sparkles className="h-4 w-4" />
+          <span>Cartoon Mode</span>
+        </div>
+      </div>
+
+      <div className="flex gap-2 overflow-auto pb-1">
+        <TagPill
+          label="All"
+          selected={!activeTag}
+          onClick={() => setActiveTag("")}
+        />
+        {ALL_TAGS.map((t) => (
+          <TagPill key={t} label={t} selected={activeTag === t} onClick={() => setActiveTag(t)} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TagPill({ label, selected, onClick }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`inline-flex items-center gap-1 rounded-full border-4 border-black px-3 py-1 text-sm font-extrabold shadow-[4px_4px_0_#000] transition-transform active:translate-y-0.5 ${
+        selected ? "bg-yellow-300" : "bg-white hover:-translate-y-0.5"
+      }`}
+    >
+      <TagIcon className="h-3.5 w-3.5" /> {label}
+    </button>
+  );
+}
+
+function PostCard({ post, featured = false }) {
+  return (
+    <ComicFrame className={`${featured ? "md:col-span-2 xl:col-span-3" : ""}`}>
+      <Card className="border-none shadow-none">
+        <CardHeader className="pb-2">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <Badge className="rounded-full border-2 border-black bg-white font-bold text-black">
+              {post.category}
+            </Badge>
+            {post.tags.map((t) => (
+              <Badge
+                key={t}
+                variant="secondary"
+                className="rounded-full border-2 border-black bg-yellow-200 font-bold text-black"
+              >
+                {t}
+              </Badge>
+            ))}
+          </div>
+          <CardTitle className="text-2xl md:text-3xl">
+            <a href={`/#/${post.slug}`} className="hover:underline">
+              {post.title}
+            </a>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="pt-0">
+          <p className="mb-4 text-sm md:text-base text-black/70">{post.excerpt}</p>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <Avatar className="h-9 w-9 border-2 border-black">
+                <AvatarImage src={post.author.avatar} alt={post.author.name} />
+                <AvatarFallback className="font-bold">
+                  {post.author.name
+                    .split(" ")
+                    .map((n) => n[0])
+                    .join("")}
+                </AvatarFallback>
+              </Avatar>
+              <div className="text-sm">
+                <div className="font-bold">{post.author.name}</div>
+                <div className="flex items-center gap-3 text-black/60">
+                  <span className="inline-flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />{fmtDate(post.date)}</span>
+                  <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{post.readMins} min read</span>
+                </div>
+              </div>
+            </div>
+            <Button className="border-4 border-black shadow-[4px_4px_0_#000]" variant="default" size="sm">
+              Read <BookOpen className="ml-2 h-4 w-4" />
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </ComicFrame>
+  );
+}
+
+function Sidebar() {
+  return (
+    <div className="space-y-6">
+      <ComicFrame>
+        <div className="p-4">
+          <h3 className="mb-2 text-xl font-extrabold">About</h3>
+          <p className="text-sm text-black/70">
+            <strong>InBrief</strong> is a cartoon‑themed law blog bringing sharp, readable takes on IP,
+            tech, trade, and constitutional law. No fluff—just punchy panels.
+          </p>
+        </div>
+      </ComicFrame>
+      <ComicFrame>
+        <div className="p-4">
+          <h3 className="mb-2 text-xl font-extrabold">Topics</h3>
+          <ul className="list-disc pl-5 text-sm">
+            <li>Intellectual Property</li>
+            <li>Technology & Platforms</li>
+            <li>Competition & Markets</li>
+            <li>Trade & Investment</li>
+            <li>Courts & Constitution</li>
+          </ul>
+        </div>
+      </ComicFrame>
+      <ComicFrame>
+        <div className="p-4">
+          <h3 className="mb-2 text-xl font-extrabold">Follow</h3>
+          <div className="flex gap-2">
+            <Button variant="outline" className="border-4 border-black shadow-[4px_4px_0_#000]">
+              <Twitter className="mr-2 h-4 w-4" /> Twitter
+            </Button>
+            <Button variant="outline" className="border-4 border-black shadow-[4px_4px_0_#000]">
+              <Linkedin className="mr-2 h-4 w-4" /> LinkedIn
+            </Button>
+            <Button variant="outline" className="border-4 border-black shadow-[4px_4px_0_#000]">
+              <Github className="mr-2 h-4 w-4" /> GitHub
+            </Button>
+          </div>
+        </div>
+      </ComicFrame>
+    </div>
+  );
+}
+
+function fmtDate(iso) {
+  try {
+    const d = new Date(iso);
+    return d.toLocaleDateString(undefined, {
+      year: "numeric",
+      month: "short",
+      day: "2-digit",
+    });
+  } catch (e) {
+    return iso;
+  }
+}
+
+export default function InBriefApp() {
+  const [query, setQuery] = useState("");
+  const [activeTag, setActiveTag] = useState("");
+
+  const { featured, others } = useMemo(() => {
+    const list = POSTS.filter((p) => {
+      const q = query.trim().toLowerCase();
+      const matchesQ = !q
+        ? true
+        : [p.title, p.excerpt, p.category, p.tags.join(" ")]
+            .join(" ")
+            .toLowerCase()
+            .includes(q);
+      const matchesTag = activeTag ? p.tags.includes(activeTag) : true;
+      return matchesQ && matchesTag;
+    });
+    const f = list.find((p) => p.featured) || list[0];
+    const rest = list.filter((p) => p.id !== f?.id);
+    return { featured: f, others: rest };
+  }, [query, activeTag]);
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-rose-100 via-amber-100 to-sky-100 text-black">
+      <TopBar />
+
+      {/* Hero */}
+      <section className="relative border-b-4 border-black">
+        <HalftoneBG />
+        <div className="mx-auto max-w-6xl px-4 py-12">
+          <div className="grid items-center gap-8 md:grid-cols-[1.2fr_0.8fr]">
+            <div>
+              <SpeechBubble>
+                <div className="flex items-center gap-2 text-black/70 text-sm mb-2">
+                  <Sparkles className="h-4 w-4" /> New Issue
+                </div>
+                <div className="text-2xl md:text-3xl">
+                  Sharp, short, and sweet takes on law & policy—told in comic panels.
+                </div>
+              </SpeechBubble>
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                <Button className="border-4 border-black shadow-[6px_6px_0_#000]">
+                  <Search className="mr-2 h-4 w-4" /> Explore Posts
+                </Button>
+                <Button variant="outline" className="border-4 border-black shadow-[6px_6px_0_#000]">
+                  <PenSquare className="mr-2 h-4 w-4" /> Pitch an Idea
+                </Button>
+              </div>
+            </div>
+            <motion.div
+              initial={{ rotate: -2, scale: 0.98 }}
+              animate={{ rotate: 0, scale: 1 }}
+              transition={{ type: "spring", stiffness: 200, damping: 14 }}
+              className="relative"
+            >
+              <ComicFrame hover={false}>
+                <div className="relative h-56 w-full overflow-hidden rounded-2xl bg-white p-4 md:h-64">
+                  <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_30%_30%,#fef08a,transparent_40%),radial-gradient(circle_at_70%_70%,#93c5fd,transparent_40%)]" />
+                  <div className="flex h-full items-center justify-center">
+                    <div className="text-center">
+                      <div className="mb-1 text-sm font-extrabold uppercase tracking-widest text-black/60">
+                        Cartoon Legal Blog
+                      </div>
+                      <div className="text-3xl font-extrabold [text-shadow:3px_3px_0_#000] text-white">
+                        InBrief
+                      </div>
+                      <div className="mt-2 text-sm text-black/70">
+                        IP · Tech · Competition · Trade · Constitution
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </ComicFrame>
+            </motion.div>
+          </div>
+
+          <div className="mt-10">
+            <Controls
+              query={query}
+              setQuery={setQuery}
+              activeTag={activeTag}
+              setActiveTag={setActiveTag}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Main Content */}
+      <main className="mx-auto max-w-6xl px-4 py-10">
+        <div className="grid gap-8 xl:grid-cols-[1fr_320px]">
+          <div>
+            <div className="mb-6 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+              {featured && <PostCard key={featured.id} post={featured} featured />}
+              {others.map((p) => (
+                <PostCard key={p.id} post={p} />
+              ))}
+              {!featured && others.length === 0 && (
+                <ComicFrame>
+                  <div className="p-6 text-center font-bold">No posts match your search.</div>
+                </ComicFrame>
+              )}
+            </div>
+          </div>
+
+          <aside className="xl:sticky xl:top-24">
+            <Sidebar />
+          </aside>
+        </div>
+      </main>
+
+      {/* Footer */}
+      <footer className="border-t-4 border-black bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-8">
+          <div className="grid gap-6 md:grid-cols-2">
+            <div>
+              <BrandWordmark />
+              <p className="mt-2 max-w-md text-sm text-black/70">
+                Built with a playful comic aesthetic so serious ideas feel accessible. Views are
+                authors' own.
+              </p>
+            </div>
+            <div className="flex items-end justify-start gap-2 md:justify-end">
+              <Button variant="outline" className="border-4 border-black shadow-[4px_4px_0_#000]">
+                <Twitter className="mr-2 h-4 w-4" /> Twitter
+              </Button>
+              <Button variant="outline" className="border-4 border-black shadow-[4px_4px_0_#000]">
+                <Linkedin className="mr-2 h-4 w-4" /> LinkedIn
+              </Button>
+              <Button variant="outline" className="border-4 border-black shadow-[4px_4px_0_#000]">
+                <Github className="mr-2 h-4 w-4" /> GitHub
+              </Button>
+            </div>
+          </div>
+          <div className="mt-6 text-xs text-black/60">© {new Date().getFullYear()} InBrief. All rights reserved.</div>
+        </div>
+      </footer>
+
+      {/* Floating write button */}
+      <motion.button
+        whileHover={{ translateY: -2 }}
+        className="fixed bottom-6 right-6 z-40 inline-flex items-center gap-2 rounded-2xl border-4 border-black bg-yellow-300 px-4 py-3 font-extrabold shadow-[6px_6px_0_#000]"
+      >
+        <PenSquare className="h-4 w-4" /> Write
+      </motion.button>
+    </div>
+  );
+}
